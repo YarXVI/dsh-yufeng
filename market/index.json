@@ -99,6 +99,18 @@
       },
       "versions": [
         {
+          "version": "0.8.0",
+          "publishTimestamp": 1796205900,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/YarXVI/dsh-yufeng",
+            "commit": "78c638db2718738ba70c60cf6a9776d7a49f2419"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-rc.1"
+          }
+        },
+        {
           "version": "0.7.0",
           "publishTimestamp": 1795114599,
           "source": {
