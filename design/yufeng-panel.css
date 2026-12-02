@@ -1,0 +1,392 @@
+/* ============================================================================
+ * yufeng-panel.css · 御风工具箱面板专属样式 v1.0.0
+ *
+ * 与 dsh-native-toolkit.css 是同一套纪律：
+ *   · 颜色/圆角/字号一律 var(--dsw-…, 兜底)；
+ *   · 不写 !important、不写深浅色选择器、不定义私有变量；
+ *   · 图标只走内联 SVG + currentColor。
+ *
+ * 工具层负责「DSH 长什么样」（页头/行/按钮/开关/输入/标签），
+ * 这里只补工具箱特有的三样东西：工具目录卡、步骤说明、诊断读数。
+ * ========================================================================== */
+
+/* ───────────────────────── 1. 工具目录（列表卡） ─────────────────────────
+ * 未来加功能只需要往 TOOLS 注册表里加一条，这里不用动。
+ * 用整行可点击卡（而不是九宫格）：工具名 + 一句话说明 + 状态徽标
+ * 在一条线上左右分列，是 DSH 设置页「列表 → 详情」的形态。
+ */
+.yf-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.yf-tool {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 12px 14px;
+  border: .5px solid var(--dsw-alias-border-l4, rgba(0, 0, 0, .16));
+  border-radius: var(--dsw-radius-md, 12px);
+  background: transparent;
+  color: var(--dsw-alias-label-primary, #0f1115);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--ds-transition-duration-fast, .1s) var(--ds-ease-in-out, ease),
+    border-color var(--ds-transition-duration-fast, .1s) var(--ds-ease-in-out, ease);
+}
+
+@media (hover: hover) {
+  .yf-tool:hover {
+    background: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, .06));
+  }
+}
+
+.yf-tool:active {
+  background: var(--dsw-alias-interactive-bg-active, rgba(38, 49, 72, .1));
+}
+
+.yf-tool:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, #4176e6);
+  outline-offset: 2px;
+}
+
+/* 32×32 图标砖：与页头 34×34 的 mark 同一语汇，小一号 */
+.yf-tool-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: .5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, .1));
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: var(--dsw-alias-bg-module-platform, #f5f6f7);
+  color: var(--dsw-alias-label-secondary, #61666b);
+}
+
+.yf-tool-mark > svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.yf-tool-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.yf-tool-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary, #0f1115);
+}
+
+.yf-tool-desc {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary, #81858c);
+}
+
+/* 工具页返回箭头：与图标砖同高，落在标题行左侧 */
+.yf-back {
+  flex: none;
+  margin-top: 3px;
+}
+
+/* ───────────────────────── 2. 说明 / 步骤 ───────────────────────── */
+
+.yf-steps {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary, #61666b);
+}
+
+.yf-steps > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* 序号圆点：11px 数字，中性底，不用品牌色 */
+.yf-steps > li > b:first-child,
+.yf-step-no {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--dsw-alias-bg-module-platform, #f5f6f7);
+  color: var(--dsw-alias-label-tertiary, #81858c);
+  font-size: 10.5px;
+  line-height: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.yf-steps b {
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary, #0f1115);
+}
+
+/* ───────────────────────── 3. 诊断读数 ───────────────────────── */
+
+/* 三格统计：转译次数 / 成功 / 失败 */
+.yf-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.yf-stat {
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: var(--dsw-alias-bg-module-platform, #f5f6f7);
+}
+
+.yf-stat-k {
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: .02em;
+  color: var(--dsw-alias-label-caption, #adb2b8);
+}
+
+.yf-stat-v {
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--dsw-alias-label-primary, #0f1115);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 等宽代码/JSON 块：可折叠，长内容自己滚 */
+.yf-code {
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  max-height: 260px;
+  overflow: auto;
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: var(--dsw-alias-bg-module-platform, #f5f6f7);
+  color: var(--dsw-alias-label-secondary, #61666b);
+  font-family: var(--ds-font-family-code, ui-monospace, Consolas, monospace);
+  font-size: 11.5px;
+  line-height: 17px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  tab-size: 2;
+}
+
+/* 路径/端点：单行省略，点击整行可选中 */
+.yf-path {
+  font-family: var(--ds-font-family-code, ui-monospace, Consolas, monospace);
+  font-size: 11.5px;
+  line-height: 17px;
+  color: var(--dsw-alias-label-tertiary, #81858c);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* 键帽：快捷键展示用 */
+.yf-kbd {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border: .5px solid var(--dsw-alias-border-l3, rgba(0, 0, 0, .12));
+  border-radius: var(--dsw-radius-xs, 4px);
+  background: var(--dsw-alias-bg-module-platform, #f5f6f7);
+  color: var(--dsw-alias-label-secondary, #61666b);
+  font-size: 11px;
+  line-height: 18px;
+  font-family: var(--ds-font-family-code, ui-monospace, Consolas, monospace);
+}
+
+/* 折叠区标题（「查看模型实际读到的内容」这类） */
+.yf-summary {
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary, #81858c);
+  list-style: none;
+}
+
+.yf-summary::-webkit-details-marker {
+  display: none;
+}
+
+.yf-summary::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 7px;
+  margin-bottom: 1px;
+  border-right: 1.2px solid currentColor;
+  border-bottom: 1.2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--ds-transition-duration-fast, .1s) ease;
+}
+
+details[open] > .yf-summary::before {
+  transform: rotate(45deg);
+}
+
+@media (hover: hover) {
+  .yf-summary:hover {
+    color: var(--dsw-alias-label-secondary, #61666b);
+  }
+}
+
+/* 页脚：版本 + 数据目录，中性 caption */
+.yf-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+  padding-top: 12px;
+  border-top: .5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, .1));
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--dsw-alias-label-caption, #adb2b8);
+}
+
+.yf-foot > * {
+  min-width: 0;
+}
+
+/* 行内链接按钮（复制路径等），外观是一条下划线文字 */
+.yf-linkbtn {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dsw-alias-link, #4176e6);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 16px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.yf-linkbtn:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, #4176e6);
+  outline-offset: 2px;
+  border-radius: var(--dsw-radius-xs, 4px);
+}
+
+/* 保存动作条：行式设置底部右侧对齐 */
+.yf-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+/* 表单行里的定宽控件（DSH 设置页控件靠右、宽度收敛） */
+.yf-w-sm {
+  width: 120px;
+}
+
+.yf-w-md {
+  width: 220px;
+}
+
+/* 大宽度控件不能用百分比：它在 flex 行里，父级宽度又由内容决定，
+   min(100%, 320px) 会退化成内容宽度（实测只有 160px）。
+   写死 px + max-width 才既对齐又能收缩。 */
+.yf-w-lg {
+  width: 320px;
+  max-width: 100%;
+}
+
+@media (max-width: 760px) {
+  .yf-tool {
+    padding: 11px 12px;
+  }
+
+  .yf-w-sm,
+  .yf-w-md,
+  .yf-w-lg {
+    width: 100%;
+  }
+
+  .yf-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .yf-foot {
+    gap: 4px;
+  }
+}
+
+/* 定宽控件（行内右侧）：wrap 定宽、内部 select 填满，箭头仍贴右缘 */
+.nui-select-wrap.yf-w-sm,
+.nui-select-wrap.yf-w-md,
+.nui-select-wrap.yf-w-lg {
+  max-width: 100%;
+}
+
+.nui-select-wrap.yf-w-sm > .nui-select,
+.nui-select-wrap.yf-w-md > .nui-select,
+.nui-select-wrap.yf-w-lg > .nui-select {
+  width: 100%;
+}
+
+.yf-w-sm,
+.yf-w-md,
+.yf-w-lg {
+  flex: none;
+}
+
+/* 顶部提示条（错误 / 操作结果）与页面内容之间留一口气 */
+.nui-page > [role="status"],
+.nui-page > [role="alert"] {
+  margin-bottom: 12px;
+}
+
+/* 窄屏页头：状态徽标换行后靠右，而不是贴着左边缘孤独地站着。
+   覆盖工具层 560px 断点里的 width:100% / margin-left:0。 */
+@media (max-width: 560px) {
+  .nui-head-actions {
+    width: auto;
+    margin-left: auto;
+  }
+}
+
+/* 目录页脚与工具列表之间：列表自带 14px，页脚再收一次间距 */
+.yf-tools + .yf-foot {
+  margin-top: 18px;
+}

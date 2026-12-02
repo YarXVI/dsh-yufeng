@@ -9,7 +9,11 @@ dsh-yufeng/
   package.json        包清单（name=dsh-toolbox）
   cordis.patch.yml    装配层（dsh.bundle.patch 指向它）
   index.js            宿主入口：export name / inject / apply
-  client.js           浏览器侧（侧边栏 React 面板）
+  client.js           浏览器侧（侧边栏 React 面板，样式内联）
+  design/             面板样式源文件（唯一事实源）
+    dsh-native-toolkit.css  DSH 原生组件层（.nui-*，token 化）
+    yufeng-panel.css        工具箱专属样式（目录卡 / 步骤 / 代码块）
+  build-css.mjs       把 design/*.css 内联进 client.js（--check 校验同步）
   icon.svg            512×512 图标
   panel.html          独立调试页
   lib/                业务实现（11 个模块）
@@ -36,6 +40,23 @@ mklink /J %USERPROFILE%\.dsh\profiles\desktop\node_modules\dsh-toolbox <本仓�
 # 在 profile 的 package.json 里加：
 #   "dsh-toolbox": "link:./plugins/dsh-toolbox"
 ```
+
+## 面板结构
+
+工具箱目录 → 工具页。没有路由库，就是一个 `view` 状态：
+
+```js
+const TOOLS = [
+  { id, name, icon, desc, tagOf(state) },   // 目录页的一张卡
+]
+```
+
+新增工具 = 往 `TOOLS` 加一条 + 在 `PanelBody` 里加一个 `view === 'xxx'` 分支；
+目录页、状态徽标、返回链、页脚都是自动的。
+
+样式：颜色/字号/圆角全部走宿主 `--dsw-*` token（深浅色由 token 自己切）；
+组件层在 `design/dsh-native-toolkit.css`，工具箱专属在 `design/yufeng-panel.css`。
+改完样式必须 `node build-css.mjs` 才会内联进面板，`--check` 可校验是否同步。
 
 ## 自测
 

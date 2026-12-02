@@ -1,196 +1,468 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><title>DSH 工具箱</title>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>御风 · 工具箱 · 面板调试页</title>
+<!--
+  独立调试页：直接浏览器打开 /plugins/dsh-toolbox/panel 时看到的就是它。
+
+  与插件面板（client.js）共用同一套样式：CSS 由 /panel/ui.css 提供，
+  而 ui.css 是 design/*.css 的原样拼接 —— 单一事实源，不在 HTML 里重复写样式。
+
+  这个页面的职责只是「后端通不通、配置长什么样」，所以四个工具全部铺开，
+  不做目录/详情切换（那是 React 面板的事）。
+-->
+<link rel="stylesheet" href="/plugins/dsh-toolbox/panel/ui.css">
 <style>
-:root{color-scheme:dark}
-body{margin:0;padding:20px;background:#1e1f22;color:#dbdee1;font:14px/1.5 system-ui,"Segoe UI",sans-serif}
-.card{max-width:640px;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:16px 18px;background:#2b2d31;margin-bottom:14px}
-h2{margin:0 0 12px;font-size:15px;color:#fff}
-.row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-.row label{width:110px;flex:0 0 auto;color:#949ba4;font-size:13px}
-input[type=text],select{flex:1;padding:6px 9px;border-radius:6px;border:1px solid rgba(255,255,255,.14);background:#1e1f22;color:#dbdee1;font:inherit;font-size:13px}
-button{padding:6px 14px;border-radius:6px;border:1px solid rgba(255,255,255,.14);background:#36393f;color:#dbdee1;font:inherit;font-size:13px;cursor:pointer}
-button:hover{background:#40444b}
-button.primary{background:#5865f2;border-color:#4752c4;color:#fff;font-weight:600}
-button.primary:hover{background:#4752c4}
-.note{color:#8b8f96;font-size:12px;margin-top:6px}
-.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:600}
-.badge.ok{background:rgba(35,165,90,.18);color:#3ba55d}
-.badge.err{background:rgba(218,62,68,.18);color:#ed4245}
-pre{background:#1e1f22;border-radius:6px;padding:10px;font-size:12px;overflow:auto;max-height:200px;color:#b5bac1}
-</style></head><body>
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--dsw-alias-bg-base, #ffffff);
+    color: var(--dsw-alias-label-primary, #0f1115);
+    font-family: var(--dsw-font-family, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif);
+    font-size: 14px;
+    line-height: 22px;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--dsw-alias-link, #4176e6); }
+  .dbg-nav {
+    display: flex; gap: 16px; flex-wrap: wrap;
+    margin: 16px 0 2px; padding-bottom: 12px;
+    border-bottom: .5px solid var(--dsw-alias-border-l2, rgba(0,0,0,.1));
+    font-size: 12px;
+  }
+  .dbg-nav a { color: var(--dsw-alias-label-tertiary, #81858c); text-decoration: none; }
+  .dbg-nav a:hover { color: var(--dsw-alias-label-primary, #0f1115); }
+  .dbg-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .dbg-gap { height: 22px; }
+</style>
+</head>
+<body>
+<div class="nui-page">
 
-<div class="card">
-  <h2>Windows 划词转译</h2>
-  <div class="row"><label>状态</label><span id="badge" class="badge">检测中…</span></div>
-  <div class="row"><label>快捷键</label><input type="text" id="hotkey" placeholder="Ctrl+Shift+F"></div>
-  <div class="row"><label>目标语言</label><select id="lang"></select></div>
-  <div class="row"><label>模式</label><select id="mode">
-    <option value="replace">替换原文（Ctrl+V 自动粘贴）</option>
-    <option value="copy">只复制到剪贴板</option>
-  </select></div>
-  <div class="row"><label>翻译后端</label><select id="provider"></select></div>
-  <div class="row"><label>API 地址</label><input type="text" id="baseUrl" placeholder="https://api.example.com/v1"></div>
-  <div class="row"><label>模型名</label><input type="text" id="model" placeholder="translate"></div>
-  <div class="row"><label>API Key</label><input type="password" id="apiKey" placeholder="sk-..."></div>
-  <div class="row"><button id="test">测试连接</button></div>
-  <div class="row">
-    <button class="primary" id="save">保存并应用</button>
-    <button id="run">手动跑一次</button>
-    <button id="toggle">停用</button>
+  <div class="nui-head">
+    <div class="nui-head-main">
+      <span class="nui-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3">
+          <rect x="2.2" y="2.2" width="4.6" height="4.6" rx="1.2"></rect>
+          <rect x="9.2" y="2.2" width="4.6" height="4.6" rx="1.2" opacity=".55"></rect>
+          <rect x="2.2" y="9.2" width="4.6" height="4.6" rx="1.2" opacity=".55"></rect>
+          <rect x="9.2" y="9.2" width="4.6" height="4.6" rx="1.2"></rect>
+        </svg>
+      </span>
+      <div style="min-width:0">
+        <div class="nui-title">御风 · 工具箱</div>
+        <div class="nui-sub">面板调试页 —— 与插件面板同一套样式，用来确认后端是否通</div>
+      </div>
+    </div>
+    <div class="nui-head-actions">
+      <span class="nui-tag" id="svcTag">读取中</span>
+    </div>
   </div>
-  <div class="note">用法：在任何应用里划词选中 → 按快捷键 → 就地转译。剪贴板会临时占用，之后自动恢复。</div>
-</div>
 
-<div class="card">
-  <h2>预提交本机信息（local_env）</h2>
-  <div class="row"><label>状态</label><span id="envBadge" class="badge">检测中…</span></div>
-  <div class="row"><label>启用</label><input type="checkbox" id="envEnabled"></div>
-  <div class="row"><label>刷新间隔</label><select id="envPoll">
-    <option value="30000">30 秒</option>
-    <option value="60000">1 分钟</option>
-    <option value="300000">5 分钟</option>
-    <option value="600000">10 分钟</option>
-  </select></div>
-  <div class="row"><label>默认详细度</label><select id="envDetail">
-    <option value="brief">brief</option>
-    <option value="full">full</option>
-  </select></div>
-  <div class="row"><button id="envRefresh">立即重探</button><button class="primary" id="envSave">保存设置</button></div>
-  <div class="note">采集结果作为 local_env 工具提供给 AI，避免它逐条命令试探。</div>
-  <pre id="envText" style="margin-top:10px">加载中…</pre>
-</div>
+  <nav class="dbg-nav">
+    <a href="#translate">划词转译</a>
+    <a href="#env">预提交本机信息</a>
+    <a href="#extension">浏览器扩展</a>
+    <a href="#diagnostics">运行信息</a>
+  </nav>
 
-<div class="card">
-  <h2>运行信息</h2>
-  <pre id="info">加载中…</pre>
+  <div id="notice" role="status" hidden></div>
+
+  <!-- ------------------------------------------------------- 划词转译 -->
+  <section class="nui-sect" id="translate">
+    <div class="nui-sect-head">
+      <div class="nui-sect-title">Windows 划词转译</div>
+      <div class="nui-sect-side" id="hotkeyHint"></div>
+    </div>
+    <div class="nui-rows">
+      <div class="nui-row">
+        <div class="nui-row-main">
+          <div class="nui-row-title">快捷键</div>
+          <div class="nui-row-desc">在任何应用里划词选中后按下它。改完要保存。</div>
+        </div>
+        <div class="nui-row-ctl"><input class="nui-input yf-w-sm" id="hotkey" placeholder="Ctrl+Shift+F"></div>
+      </div>
+      <div class="nui-row">
+        <div class="nui-row-main"><div class="nui-row-title">目标语言</div></div>
+        <div class="nui-row-ctl"><span class="nui-select-wrap yf-w-md"><select class="nui-select" id="lang"></select></span></div>
+      </div>
+      <div class="nui-row">
+        <div class="nui-row-main"><div class="nui-row-title">交付方式</div></div>
+        <div class="nui-row-ctl">
+          <span class="nui-select-wrap yf-w-md">
+            <select class="nui-select" id="mode">
+              <option value="replace">替换原文（自动 Ctrl+V）</option>
+              <option value="copy">只复制到剪贴板</option>
+            </select>
+          </span>
+        </div>
+      </div>
+      <div class="nui-row">
+        <div class="nui-row-main"><div class="nui-row-title">翻译后端</div><div class="nui-row-desc">默认燧心（本机 NPU），也可配云端 OpenAI 兼容服务。</div></div>
+        <div class="nui-row-ctl">
+          <span class="nui-select-wrap yf-w-md"><select class="nui-select" id="provider"></select></span>
+          <button class="nui-btn secondary" id="test">测试连接</button>
+        </div>
+      </div>
+      <div class="nui-row">
+        <div class="nui-row-main"><div class="nui-row-title">API 地址</div></div>
+        <div class="nui-row-ctl"><input class="nui-input yf-w-lg" id="baseUrl" placeholder="https://api.example.com/v1"></div>
+      </div>
+      <div class="nui-row">
+        <div class="nui-row-main"><div class="nui-row-title">模型名</div></div>
+        <div class="nui-row-ctl"><input class="nui-input yf-w-md" id="model" placeholder="translate"></div>
+      </div>
+      <div class="nui-row">
+        <div class="nui-row-main"><div class="nui-row-title">API Key</div><div class="nui-row-note">只存本机配置，不会回显。</div></div>
+        <div class="nui-row-ctl"><input class="nui-input yf-w-md" id="apiKey" type="password" placeholder="留空则不修改"></div>
+      </div>
+    </div>
+    <div class="dbg-actions">
+      <button class="nui-btn primary" id="save">保存并应用</button>
+      <button class="nui-btn secondary" id="toggle">启用 / 停用</button>
+      <button class="nui-btn secondary" id="run">手动跑一次</button>
+      <button class="nui-btn secondary" id="grab">测试抓取</button>
+    </div>
+  </section>
+
+  <div class="dbg-gap"></div>
+
+  <!-- --------------------------------------------------- 预提交本机信息 -->
+  <section class="nui-sect" id="env">
+    <div class="nui-sect-head">
+      <div class="nui-sect-title">预提交本机信息</div>
+      <div class="nui-sect-side"><span class="nui-tag" id="envTag">读取中</span></div>
+    </div>
+    <div class="nui-rows">
+      <div class="nui-row">
+        <div class="nui-row-main">
+          <div class="nui-row-title">启用</div>
+          <div class="nui-row-desc">关闭后不再注册 local_env 工具，也不再后台探测。</div>
+        </div>
+        <div class="nui-row-ctl"><button class="nui-switch" id="envEnabled" role="switch" aria-checked="false" aria-label="启用本机信息采集"></button></div>
+      </div>
+      <div class="nui-row">
+        <div class="nui-row-main"><div class="nui-row-title">刷新间隔</div></div>
+        <div class="nui-row-ctl">
+          <span class="nui-select-wrap yf-w-sm">
+            <select class="nui-select" id="envPoll">
+              <option value="30000">30 秒</option>
+              <option value="60000">1 分钟</option>
+              <option value="300000">5 分钟</option>
+              <option value="600000">10 分钟</option>
+            </select>
+          </span>
+        </div>
+      </div>
+      <div class="nui-row">
+        <div class="nui-row-main"><div class="nui-row-title">默认详细程度</div></div>
+        <div class="nui-row-ctl">
+          <span class="nui-select-wrap yf-w-md">
+            <select class="nui-select" id="envDetail">
+              <option value="brief">brief（推荐）</option>
+              <option value="full">full（更详细）</option>
+            </select>
+          </span>
+        </div>
+      </div>
+    </div>
+    <div class="dbg-actions">
+      <button class="nui-btn primary" id="envSave">保存设置</button>
+      <button class="nui-btn secondary" id="envRefresh">立即重探</button>
+    </div>
+    <details style="margin-top:12px">
+      <summary class="yf-summary">查看模型实际读到的内容</summary>
+      <pre class="yf-code" id="envText">加载中…</pre>
+    </details>
+  </section>
+
+  <div class="dbg-gap"></div>
+
+  <!-- ------------------------------------------------------- 浏览器扩展 -->
+  <section class="nui-sect" id="extension">
+    <div class="nui-sect-head">
+      <div class="nui-sect-title">浏览器扩展</div>
+      <div class="nui-sect-side"><span class="nui-tag" id="extTag">读取中</span></div>
+    </div>
+    <div class="nui-rows">
+      <div class="nui-row">
+        <div class="nui-row-main">
+          <div class="nui-row-title">准备扩展文件</div>
+          <div class="nui-row-desc">把内置的 Edge 扩展拷到固定目录，不会碰你现有的扩展。</div>
+        </div>
+        <div class="nui-row-ctl">
+          <button class="nui-btn secondary" id="extPrep">准备扩展文件</button>
+          <button class="nui-btn secondary" id="extOpen">打开扩展页</button>
+        </div>
+      </div>
+    </div>
+    <ol class="yf-steps">
+      <li><span class="yf-step-no">1</span><span>点「准备扩展文件」，把扩展拷到固定位置。</span></li>
+      <li><span class="yf-step-no">2</span><span>点「打开扩展页」，跳到 edge://extensions/。</span></li>
+      <li><span class="yf-step-no">3</span><span>打开右上角「开发人员模式」。</span></li>
+      <li><span class="yf-step-no">4</span><span><b>点「加载解压缩的扩展」</b>，选下面这个目录。</span></li>
+      <li><span class="yf-step-no">5</span><span>工具栏出现「DSH 翻译」图标就完成了。</span></li>
+    </ol>
+    <div class="yf-path" id="extPath" style="margin-top:10px"></div>
+  </section>
+
+  <div class="dbg-gap"></div>
+
+  <!-- ---------------------------------------------------------- 运行信息 -->
+  <section class="nui-sect" id="diagnostics">
+    <div class="nui-sect-head">
+      <div class="nui-sect-title">运行信息</div>
+      <div class="nui-sect-side"><span class="nui-caption" id="dataRoot"></span></div>
+    </div>
+    <div class="yf-stats">
+      <div class="yf-stat"><div class="yf-stat-k">转译次数</div><div class="yf-stat-v" id="statRuns">0</div></div>
+      <div class="yf-stat"><div class="yf-stat-k">成功</div><div class="yf-stat-v" id="statOk">0</div></div>
+      <div class="yf-stat"><div class="yf-stat-k">失败</div><div class="yf-stat-v" id="statFail">0</div></div>
+    </div>
+    <details style="margin-top:12px">
+      <summary class="yf-summary">展开面板收到的完整 state</summary>
+      <pre class="yf-code" id="raw">加载中…</pre>
+    </details>
+  </section>
+
+  <div class="yf-foot">
+    <span>御风 · 面板调试页</span>
+    <span class="yf-path" id="footNote"></span>
+  </div>
 </div>
 
 <script>
-const $ = s => document.querySelector(s);
-const API = "/plugins/dsh-toolbox/panel";
-let cfg = {};
+(function () {
+  'use strict';
+  var API = '/plugins/dsh-toolbox/panel';
+  var $ = function (s) { return document.querySelector(s); };
+  var cfg = null;
 
-function render(st) {
-  const svc = st.service || {};
-  const b = $("#badge");
-  if (!svc.ffi) { b.className = "badge err"; b.textContent = "FFI 不可用"; }
-  else if (svc.running) { b.className = "badge ok"; b.textContent = "运行中"; }
-  else { b.className = "badge err"; b.textContent = "已停用"; }
+  function notice(text, tone) {
+    var el = $('#notice');
+    if (!text) { el.hidden = true; el.textContent = ''; return; }
+    el.hidden = false;
+    el.className = 'nui-note ' + (tone || '');
+    el.textContent = text;
+    clearTimeout(notice._t);
+    notice._t = setTimeout(function () { el.hidden = true; }, 8000);
+  }
 
-  cfg = st.config || {};
-  if (!$("#hotkey").value) $("#hotkey").value = cfg.hotkey || "Ctrl+Shift+F";
-  // provider 下拉
-  const ps = cfg.providers || [];
-  const selP = $("#provider");
-  if (selP.options.length !== ps.length) {
-    selP.innerHTML = "";
-    for (const p of ps) {
-      const o = document.createElement("option");
-      o.value = p.id; o.textContent = p.name + (p.hasKey ? " ✓" : "");
-      selP.appendChild(o);
+  function setTag(el, tone, text, dot) {
+    el.className = 'nui-tag ' + (tone || '');
+    el.innerHTML = '';
+    if (dot) { var d = document.createElement('span'); d.className = 'nui-dot ' + (tone || 'idle'); el.appendChild(d); }
+    el.appendChild(document.createTextNode(text));
+  }
+
+  function ageText(ms) {
+    if (ms == null || ms < 0) return '未知';
+    var s = Math.round(ms / 1000);
+    if (s < 5) return '刚刚';
+    if (s < 60) return s + ' 秒前';
+    var m = Math.round(s / 60);
+    if (m < 60) return m + ' 分钟前';
+    return Math.round(m / 60) + ' 小时前';
+  }
+
+  function render(st) {
+    var svc = st.service || {};
+    var c = st.config || {};
+    cfg = c;
+
+    // 状态
+    if (!svc.ffi) setTag($('#svcTag'), 'err', 'FFI 不可用', true);
+    else if (!svc.running) setTag($('#svcTag'), 'warn', '已停用', true);
+    else if (svc.busy) setTag($('#svcTag'), 'warn', '处理中', true);
+    else setTag($('#svcTag'), 'ok', '运行中', true);
+
+    // 转译表单（不覆盖正在编辑的字段）
+    var active = document.activeElement;
+    if (document.activeElement !== $('#hotkey')) $('#hotkey').value = c.hotkey || 'Ctrl+Shift+F';
+    $('#hotkeyHint').textContent = c.hotkey || '';
+    $('#mode').value = c.mode || 'replace';
+
+    var langSel = $('#lang');
+    if (!langSel.options.length) {
+      (st.langs || []).forEach(function (l) {
+        var o = document.createElement('option');
+        o.value = l.id; o.textContent = l.zh; langSel.appendChild(o);
+      });
     }
-  }
-  selP.value = cfg.activeProvider || (ps[0] && ps[0].id) || "";
-  const cur = ps.find((p) => p.id === selP.value) || ps[0];
-  if (cur) {
-    if (document.activeElement !== $("#baseUrl")) $("#baseUrl").value = cur.baseUrl || "";
-    if (document.activeElement !== $("#model")) $("#model").value = cur.model || "";
-  }
-  if (!$("#mode").value || $("#mode").value !== cfg.mode) $("#mode").value = cfg.mode || "replace";
+    langSel.value = c.lang || 'en';
 
-  const sel = $("#lang");
-  if (sel.options.length === 0) {
-    for (const l of (st.langs || [])) {
-      const o = document.createElement("option");
-      o.value = l.id; o.textContent = l.zh;
-      sel.appendChild(o);
+    var provs = c.providers || [];
+    var pSel = $('#provider');
+    pSel.innerHTML = '';
+    provs.forEach(function (p) {
+      var o = document.createElement('option');
+      o.value = p.id;
+      o.textContent = p.name + (p.hasKey ? '（已配 Key）' : (p.kind === 'cloud' ? '（未配 Key）' : ''));
+      pSel.appendChild(o);
+    });
+    pSel.value = c.activeProvider || (provs[0] && provs[0].id) || '';
+
+    var cur = provs.filter(function (p) { return p.id === pSel.value; })[0] || provs[0];
+    if (cur) {
+      if (active !== $('#baseUrl')) $('#baseUrl').value = cur.baseUrl || '';
+      if (active !== $('#model')) $('#model').value = cur.model || '';
+      $('#apiKey').placeholder = cur.kind === 'local' ? '本机服务通常不需要' : (cur.hasKey ? '已配置，留空不改' : 'sk-...');
     }
+
+    // 本机信息
+    var env = st.localEnv;
+    var envTag = $('#envTag');
+    if (!env) setTag(envTag, '', '未装配', true);
+    else if (!env.enabled) setTag(envTag, 'warn', '已关闭', true);
+    else if (env.stale) setTag(envTag, 'warn', '待探测', true);
+    else setTag(envTag, 'ok', '已就绪 · ' + ageText(env.ageMs), true);
+
+    if (env) {
+      $('#envEnabled').setAttribute('aria-checked', env.enabled ? 'true' : 'false');
+      $('#envPoll').value = String(env.pollMs || 60000);
+      $('#envDetail').value = env.detail || 'brief';
+      if (document.activeElement !== $('#envText')) $('#envText').textContent = env.text || '（无数据）';
+    }
+
+    // 扩展
+    var ext = st.extension || {};
+    if (ext.installed) setTag($('#extTag'), 'ok', '已准备 v' + (ext.version || '?'), true);
+    else setTag($('#extTag'), 'warn', '未准备', true);
+    $('#extPath').textContent = ext.path || '';
+
+    // 运行信息
+    var stats = svc.stats || {};
+    $('#statRuns').textContent = String(stats.runs || 0);
+    $('#statOk').textContent = String(stats.ok || 0);
+    $('#statFail').textContent = String(stats.fail || 0);
+    $('#dataRoot').textContent = c.dataRoot || '';
+    $('#raw').textContent = JSON.stringify(st, null, 2);
+    $('#footNote').textContent = svc.source ? ('FFI: ' + svc.source) : '';
   }
-  sel.value = cfg.lang || "en";
 
-  $("#toggle").textContent = svc.running ? "停用" : "启用";
-  $("#info").textContent = JSON.stringify({
-    ffi: svc.ffi, source: svc.source, running: svc.running, busy: svc.busy,
-    stats: svc.stats, last: svc.last
-  }, null, 2);
-
-  // --- 本机信息 ---
-  const env = st.localEnv || null;
-  const eb = $("#envBadge");
-  if (!env) { eb.className = "badge err"; eb.textContent = "未装配"; }
-  else if (!env.enabled) { eb.className = "badge err"; eb.textContent = "已关闭"; }
-  else if (env.stale) { eb.className = "badge err"; eb.textContent = "待探测"; }
-  else {
-    eb.className = "badge ok";
-    eb.textContent = "已就绪" + (env.ageMs != null ? "（" + Math.round(env.ageMs / 1000) + " 秒前）" : "");
+  function refresh() {
+    return fetch(API + '/state', { headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j && j.ok) render(j); })
+      .catch(function (e) { notice('连不上面板 API：' + e.message, 'err'); });
   }
-  if (env) {
-    $("#envEnabled").checked = !!env.enabled;
-    $("#envPoll").value = String(env.pollMs || 60000);
-    $("#envDetail").value = env.detail || "brief";
-    if (document.activeElement !== $("#envText")) $("#envText").textContent = env.text || "(无数据)";
+
+  function post(path, body) {
+    return fetch(API + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {}),
+    }).then(function (r) { return r.json(); });
   }
-}
 
-async function refresh() {
-  try {
-    const r = await fetch(API + "/state").then(x => x.json());
-    if (r.ok) render(r);
-  } catch (e) { $("#info").textContent = "连不上面板 API: " + e.message; }
-}
+  // 保存：把当前 provider 的编辑值写回 providers 数组
+  $('#save').addEventListener('click', function () {
+    var pid = $('#provider').value;
+    var provs = (cfg.providers || []).map(function (p) {
+      return p.id === pid
+        ? Object.assign({}, p, { baseUrl: $('#baseUrl').value, model: $('#model').value })
+        : p;
+    });
+    var body = {
+      hotkey: $('#hotkey').value,
+      lang: $('#lang').value,
+      mode: $('#mode').value,
+      activeProvider: pid,
+      providers: provs,
+    };
+    var key = $('#apiKey').value.trim();
+    if (key) { body.providerKeys = {}; body.providerKeys[pid] = key; }
+    post('/config', body).then(function (r) {
+      if (r && r.ok) { notice('已保存并应用', 'ok'); $('#apiKey').value = ''; refresh(); }
+      else notice('保存失败：' + ((r && r.error) || '未知'), 'err');
+    });
+  });
 
-$("#save").onclick = async () => {
-  const pid = $("#provider").value;
-  const ps = (cfg.providers || []).map((p) =>
-    p.id === pid ? Object.assign({}, p, { baseUrl: $("#baseUrl").value, model: $("#model").value }) : p
-  );
-  const body = {
-    hotkey: $("#hotkey").value,
-    lang: $("#lang").value,
-    mode: $("#mode").value,
-    activeProvider: pid,
-    providers: ps,
-  };
-  const k = $("#apiKey").value.trim();
-  if (k) { body.providerKeys = {}; body.providerKeys[pid] = k; }
-  const r = await fetch(API + "/config", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body) }).then(x=>x.json());
-  if (r.ok) { $("#info").textContent = "已保存"; refresh(); }
-  else $("#info").textContent = "保存失败: " + r.error;
-};
+  $('#toggle').addEventListener('click', function () {
+    var running = $('#svcTag').textContent === '运行中';
+    post('/toggle', { enabled: !running }).then(function () { refresh(); });
+  });
 
-$("#envRefresh").onclick = async () => {
-  $("#envText").textContent = "重探中…";
-  const r = await fetch(API + "/env/refresh", { method:"POST", headers:{"Content-Type":"application/json"}, body:"{}" }).then(x=>x.json());
-  if (r.ok) { $("#envText").textContent = r.text || "(空)"; }
-  else { $("#envText").textContent = "重探失败: " + r.error; }
+  $('#run').addEventListener('click', function () {
+    notice('执行中…', '');
+    post('/run', {}).then(function (r) {
+      notice(r && r.ok ? ('成功 · ' + r.ms + 'ms · ' + String(r.text || '').slice(0, 60)) : ('失败：' + ((r && r.error) || '未知')), r && r.ok ? 'ok' : 'err');
+      refresh();
+    });
+  });
+
+  $('#grab').addEventListener('click', function () {
+    notice('抓取中…', '');
+    post('/grab', {}).then(function (r) {
+      notice(r && r.ok ? ('抓到 ' + String(r.text || '').length + ' 字 · ' + r.ms + 'ms') : ('没抓到：' + ((r && r.error) || '未知')), r && r.ok ? 'ok' : 'err');
+    });
+  });
+
+  $('#test').addEventListener('click', function () {
+    notice('测试中…', '');
+    post('/provider/test', { id: $('#provider').value }).then(function (r) {
+      notice(r && r.ok
+        ? ('连接正常' + (r.via === 'models' ? ('（' + (r.models || 0) + ' 个模型）') : '（翻译探活）') + ' · ' + r.ms + 'ms')
+        : ('连接失败：' + ((r && r.error) || '未知')), r && r.ok ? 'ok' : 'err');
+    });
+  });
+
+  $('#envEnabled').addEventListener('click', function () {
+    var next = $('#envEnabled').getAttribute('aria-checked') !== 'true';
+    post('/env/config', { localEnv: { enabled: next } }).then(function (r) {
+      if (r && r.ok) { notice('本机信息采集已' + (next ? '开启' : '关闭'), 'ok'); refresh(); }
+      else notice('保存失败：' + ((r && r.error) || '未知'), 'err');
+    });
+  });
+
+  $('#envPoll').addEventListener('change', function () {
+    post('/env/config', { localEnv: { pollMs: Number($('#envPoll').value) } }).then(function () { refresh(); });
+  });
+
+  $('#envDetail').addEventListener('change', function () {
+    post('/env/config', { localEnv: { detail: $('#envDetail').value } }).then(function () { refresh(); });
+  });
+
+  $('#envSave').addEventListener('click', function () {
+    post('/env/config', {
+      localEnv: {
+        enabled: $('#envEnabled').getAttribute('aria-checked') === 'true',
+        pollMs: Number($('#envPoll').value),
+        detail: $('#envDetail').value,
+      },
+    }).then(function (r) {
+      notice(r && r.ok ? '设置已保存' : ('保存失败：' + ((r && r.error) || '未知')), r && r.ok ? 'ok' : 'err');
+      refresh();
+    });
+  });
+
+  $('#envRefresh').addEventListener('click', function () {
+    $('#envText').textContent = '重探中…';
+    post('/env/refresh', {}).then(function (r) {
+      if (r && r.ok) { notice('已重探 · ' + r.durationMs + 'ms', 'ok'); refresh(); }
+      else notice('重探失败：' + ((r && r.error) || '未知'), 'err');
+    });
+  });
+
+  $('#extPrep').addEventListener('click', function () {
+    post('/extension/prepare', {}).then(function (r) {
+      if (r && r.ok) { notice('已准备 ' + ((r.result && r.result.files) || 0) + ' 个文件', 'ok'); refresh(); }
+      else notice('准备失败：' + ((r && r.error) || '未知'), 'err');
+    });
+  });
+
+  $('#extOpen').addEventListener('click', function () {
+    post('/extension/open', {}).then(function (r) {
+      if (r && r.opened) notice('已打开扩展页', 'ok');
+      else notice('自动打开失败，请手动访问 edge://extensions/', 'warn');
+    });
+  });
+
   refresh();
-};
-
-$("#envSave").onclick = async () => {
-  const body = { localEnv: {
-    enabled: $("#envEnabled").checked,
-    pollMs: Number($("#envPoll").value),
-    detail: $("#envDetail").value,
-  } };
-  const r = await fetch(API + "/env/config", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body) }).then(x=>x.json());
-  $("#envText").textContent = r.ok ? "设置已保存" : ("保存失败: " + r.error);
-  refresh();
-};
-
-$("#run").onclick = async () => {
-  $("#info").textContent = "运行中…";
-  const r = await fetch(API + "/run", { method:"POST", headers:{"Content-Type":"application/json"}, body: "{}" }).then(x=>x.json());
-  $("#info").textContent = JSON.stringify(r, null, 2);
-  refresh();
-};
-
-$("#toggle").onclick = async () => {
-  const running = $("#toggle").textContent === "停用";
-  await fetch(API + "/toggle", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ enabled: !running }) });
-  refresh();
-};
-
-refresh();
-setInterval(refresh, 2000);
+  setInterval(refresh, 3000);
+})();
 </script>
-</body></html>
+</body>
+</html>

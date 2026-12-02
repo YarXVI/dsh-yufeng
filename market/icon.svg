@@ -17,17 +17,17 @@
   <circle cx="256" cy="256" r="148" fill="url(#glow)"/>
 
   <!--
-    左：中文的「方块字」—— 实心方 + 内部两道留白（像两行文字排在一个方框里）
-    右：外语的「横排」—— 三条不等长横线
+    2×2 四格 = 工具箱的抽屉格，也是「一个目录里装着多个工具」的意象。
 
-    中间的空白本身就是「转换」：左与右之间什么都不画，
-    留白比箭头更耐得住小尺寸（箭头缩到 18px 就变成一个点了）。
+    为什么从「左方块 + 右三横」换掉：
+      那个图形说的是「翻译」，而插件已经从单一翻译工具长成了工具箱；
+      目录页、侧边栏、市场图标三处都该是同一个符号。
+
+    对角两格全亮、另两格压到 62%：18px 下四个等亮方块会糊成一个白块，
+    拉开明度才有"四个格子"的读感。
   -->
-  <rect x="96" y="164" width="148" height="184" rx="30" fill="url(#wind)"/>
-  <rect x="124" y="212" width="92" height="22" rx="11" fill="#0B0C0F" opacity=".5"/>
-  <rect x="124" y="262" width="62" height="22" rx="11" fill="#0B0C0F" opacity=".5"/>
-
-  <rect x="296" y="164" width="120" height="38" rx="19" fill="url(#wind)"/>
-  <rect x="296" y="226" width="84" height="38" rx="19" fill="url(#wind)" opacity=".68"/>
-  <rect x="296" y="288" width="104" height="38" rx="19" fill="url(#wind)" opacity=".42"/>
+  <rect x="74" y="74" width="168" height="168" rx="46" fill="url(#wind)"/>
+  <rect x="270" y="74" width="168" height="168" rx="46" fill="url(#wind)" opacity=".62"/>
+  <rect x="74" y="270" width="168" height="168" rx="46" fill="url(#wind)" opacity=".62"/>
+  <rect x="270" y="270" width="168" height="168" rx="46" fill="url(#wind)"/>
 </svg>

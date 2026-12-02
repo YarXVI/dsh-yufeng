@@ -1,0 +1,1123 @@
+/* ============================================================================
+ * dsh-native-toolkit.css · 「DSH 原版风格」面板工具层 v1.0.0
+ *
+ * 目标：给 DSH 插件面板提供一套语义化 class，外观 100% 由 DSH
+ *       design-platform 的 --dsw-* token 决定。
+ *
+ * 来源：从同门插件 dsh-npu 内联的冻结副本（v1.9.x）裁剪而来，只保留通用
+ *       .nui-* 组件，去掉全部 .dnp-* 业务样式。取值与 DSH 前端一致，
+ *       御风与燧心因此是同一套视觉语言。
+ *
+ * 铁律（保持与上游一致）：
+ *   1. 只引用 token：任何颜色/圆角/字体都写成 var(--dsw-…, 兜底)；
+ *   2. 颜色字面量只允许出现在 var() 的第二参数（fallback）里；
+ *   3. 不写 !important、不写 @media (prefers-color-scheme)、不写
+ *      body[data-ds-dark-theme] 子选择器 —— 深浅色由 token 自己切；
+ *   4. 不定义自己的 CSS 变量，避免出现第二套"事实源"；
+ *   5. 不用 emoji / 渐变 / 重阴影 / 品牌蓝紫；图标一律内联 SVG + currentColor。
+ *
+ * 挂载方式：
+ *   · client.js —— 构建脚本把本文件与 yufeng-panel.css 内联进面板脚本；
+ *   · panel.html —— 通过 <link href="/plugins/dsh-toolbox/panel/ui.css"> 加载。
+ *   前提：宿主已注入 design-platform token（body / body[data-ds-dark-theme]）。
+ *
+ * 版式来源：DSH Web 前端真实组件（switch / tag / button / tab / field）。
+ * ========================================================================== */
+
+/* ───────────────────────────── 0. 页面骨架 ───────────────────────────── */
+
+.nui-page {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-height: 100dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 20px 28px 56px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary, #0f1115);
+  font-family: var(--dsw-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
+  font-size: 14px;
+  line-height: 22px;
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: anywhere;
+}
+
+.nui-page *,
+.nui-page *::before,
+.nui-page *::after {
+  box-sizing: border-box;
+}
+
+/* 内容列：固定 860px 版心，页面再宽也只居中，不铺满 */
+
+.nui-page > * {
+  flex: none;
+  width: 100%;
+  max-width: 860px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* 页头：左（图标 + 标题/副标题），右（状态徽标 / 动作） */
+
+.nui-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.nui-head-main {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* 34×34 图标砖：中性底，不用品牌色，图标用 currentColor */
+
+.nui-mark {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: .5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, .1));
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: var(--dsw-alias-bg-module-platform, #f5f6f7);
+  color: var(--dsw-alias-label-secondary, #61666b);
+}
+
+.nui-mark > svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.nui-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--dsw-alias-label-primary, #0f1115);
+}
+
+.nui-sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary, #81858c);
+}
+
+.nui-head-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+/* 页头右上状态徽标：发丝边药丸 + 状态点 */
+
+.nui-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: .5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, .1));
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-module-platform, #f5f6f7);
+  color: var(--dsw-alias-label-secondary, #61666b);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+/* 文本页签 + 选中下划线（横贯的 .5px 发丝底线） */
+
+.nui-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 22px;
+  margin: 12px 0 16px;
+  border-bottom: .5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, .1));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nui-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.nui-tab {
+  appearance: none;
+  flex: none;
+  margin-bottom: -.5px;
+  padding: 0 1px 9px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary, #81858c);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--ds-transition-duration-fast, .1s) var(--ds-ease-in-out, ease),
+    border-color var(--ds-transition-duration-fast, .1s) var(--ds-ease-in-out, ease);
+}
+
+.nui-tab:hover {
+  color: var(--dsw-alias-label-secondary, #61666b);
+}
+
+.nui-tab[aria-selected="true"],
+.nui-tab.is-active {
+  color: var(--dsw-alias-label-primary, #0f1115);
+  font-weight: 500;
+  border-bottom-color: var(--dsw-alias-label-primary, #0f1115);
+}
+
+.nui-tab:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, #4176e6);
+  outline-offset: 2px;
+  border-radius: var(--dsw-radius-xs, 4px);
+}
+
+/* 页签面板容器 */
+
+.nui-body {
+  display: block;
+  margin: 0;
+  padding: 0;
+}
+
+/* 页脚：左侧品牌/版本（中性色，不用琥珀色品牌位），右侧说明 */
+
+.nui-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: auto;
+  padding: 14px 2px 0;
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--dsw-alias-label-caption, #adb2b8);
+}
+
+.nui-footer > * {
+  min-width: 0;
+}
+
+/* ───────────────────────────── 1. 卡片 ───────────────────────────── */
+
+.nui-card {
+  position: relative;
+  margin: 0;
+  border: .5px solid var(--dsw-alias-settings-card-stroke, rgba(0, 0, 0, .16));
+  border-radius: var(--dsw-radius-md, 12px);
+  background: var(--dsw-alias-settings-card-fill, #fff);
+  color: var(--dsw-alias-label-primary, #0f1115);
+  overflow: hidden;
+}
+
+.nui-card-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 15px 16px 0;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary, #0f1115);
+}
+
+.nui-card-body {
+  padding: 8px 16px 15px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary, #61666b);
+}
+
+/* 没有 .nui-card-head 时，正文自己撑出上下内边距 */
+
+.nui-card-body:first-child {
+  padding-top: 15px;
+}
+
+/* 卡片内首行不重复 draw 上边线 */
+
+.nui-card > .nui-rows:first-child {
+  border-top: 0;
+}
+
+/* 可点击卡片（设置九宫格）：hover 用 token 交互底，不换色相 */
+
+.nui-card.is-click {
+  cursor: pointer;
+  transition: background var(--ds-transition-duration-fast, .1s) var(--ds-ease-in-out, ease);
+}
+
+.nui-card.is-click:hover {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, .06));
+}
+
+.nui-card.is-click:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, #4176e6);
+  outline-offset: 2px;
+}
+
+/* 卡片右上「>」指示：用边框画，不用图标字体 */
+
+.nui-card-go {
+  margin-left: auto;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--dsw-alias-label-tertiary, #81858c);
+  border-bottom: 1.5px solid var(--dsw-alias-label-tertiary, #81858c);
+  transform: rotate(-45deg);
+}
+
+/* 两栏卡片网格（设置页）：>=980 两栏，<760 单列 */
+
+.nui-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.nui-span-2 {
+  grid-column: 1 / -1;
+}
+
+/* ───────────────────────────── 2. 分区 / 整宽行 ───────────────────────────── */
+
+.nui-sect {
+  margin-top: 26px;
+}
+
+.nui-sect:first-child {
+  margin-top: 0;
+}
+
+.nui-sect-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 22px;
+  flex-wrap: wrap;
+}
+
+.nui-sect-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-secondary, #61666b);
+}
+
+.nui-sect-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary, #81858c);
+}
+
+/* 整宽行组：容器只画顶线，行画底线（DSH 设置页的真实形态） */
+
+.nui-rows {
+  margin-top: 2px;
+  border-top: .5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, .1));
+}
+
+.nui-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 14px 0;
+  border-bottom: .5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, .1));
+  min-width: 0;
+}
+
+.nui-row:last-child {
+  border-bottom: 0;
+}
+
+.nui-row-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.nui-row-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 400;
+  color: var(--dsw-alias-label-primary, #0f1115);
+}
+
+.nui-row-desc {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary, #81858c);
+}
+
+.nui-row-note {
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--dsw-alias-label-tertiary, #81858c);
+}
+
+.nui-row-ctl {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* 表单型行：控件落到下一行，左对齐 */
+
+.nui-row.is-stack {
+  align-items: flex-start;
+}
+
+.nui-row.is-stack .nui-row-ctl {
+  padding-top: 2px;
+  justify-content: flex-start;
+}
+
+/* 行内一组控件（标签 + 输入 + 按钮） */
+
+.nui-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.nui-label {
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--dsw-alias-label-tertiary, #81858c);
+  white-space: nowrap;
+}
+
+/* ───────────────────────────── 3. 按钮 ───────────────────────────── */
+
+.nui-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  margin: 0;
+  border: 0;
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: transparent;
+  color: var(--dsw-alias-label-primary, #0f1115);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: background var(--ds-transition-duration-fast, .1s) var(--ds-ease-in-out, ease),
+    color var(--ds-transition-duration-fast, .1s) var(--ds-ease-in-out, ease),
+    opacity var(--ds-transition-duration-fast, .1s) var(--ds-ease-in-out, ease);
+}
+
+.nui-btn:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, .06));
+}
+
+.nui-btn:active:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-active, rgba(38, 49, 72, .1));
+}
+
+.nui-btn:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, #4176e6);
+  outline-offset: 2px;
+}
+
+.nui-btn:disabled,
+.nui-btn[aria-disabled="true"] {
+  opacity: .45;
+  cursor: default;
+}
+
+.nui-btn > svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+/* 主按钮 = DSH 的「黑白对比色」按钮，不是彩色品牌按钮 */
+
+.nui-btn.primary {
+  padding: 0 12px;
+  background: var(--dsw-alias-button-primary-fill, #0f1115);
+  color: var(--dsw-alias-label-primary-foreground, #fff);
+  font-weight: 500;
+}
+
+.nui-btn.primary:hover:not(:disabled) {
+  background: var(--dsw-alias-button-primary-hover, #43454a);
+}
+
+.nui-btn.primary:active:not(:disabled) {
+  background: var(--dsw-alias-button-primary-hover, #43454a);
+}
+
+.nui-btn.primary:disabled {
+  background: var(--dsw-alias-button-primary-dimmed, #ebeef2);
+  color: var(--dsw-alias-label-primary-foreground, #fff);
+  opacity: 1;
+}
+
+/* 次按钮 = 发丝描边幽灵按钮（DSH outline 形态） */
+
+.nui-btn.secondary {
+  border: .5px solid var(--dsw-alias-border-l3, rgba(0, 0, 0, .12));
+  background: transparent;
+  color: var(--dsw-alias-label-primary, #0f1115);
+}
+
+.nui-btn.secondary:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, .06));
+  border-color: var(--dsw-alias-border-l4, rgba(0, 0, 0, .16));
+}
+
+/* 幽灵按钮 = 无边框纯文字，次一级 */
+
+.nui-btn.ghost {
+  color: var(--dsw-alias-label-secondary, #61666b);
+}
+
+.nui-btn.ghost:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(38, 49, 72, .06));
+  color: var(--dsw-alias-label-primary, #0f1115);
+}
+
+/* 危险按钮：文字用 error token，hover 用 DSH 自带的 danger 交互底 */
+
+.nui-btn.danger {
+  color: var(--dsw-alias-state-error-primary, #ec1313);
+}
+
+.nui-btn.danger:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover-danger, rgba(236, 19, 19, .05));
+}
+
+/* 小号按钮：12/18，高度 24 */
+
+.nui-btn.sm {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--dsw-radius-xs, 4px);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+/* 纯图标按钮 */
+
+.nui-btn.icon {
+  width: 28px;
+  padding: 0;
+}
+
+.nui-btn.icon.sm {
+  width: 24px;
+  padding: 0;
+}
+
+/* loading：左侧 12px 转圈，文字由业务侧改成「处理中…」 */
+
+.nui-btn.is-loading::before {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: nui-rot .7s linear infinite;
+}
+
+/* 独立的小转圈（非按钮内） */
+
+.nui-spin {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border: 1.5px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: nui-rot .7s linear infinite;
+}
+
+@keyframes nui-rot {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ───────────────────────────── 4. 开关（36×20 + 16px 圆钮） ───────────────────────────── */
+
+.nui-switch {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 36px;
+  height: 20px;
+  padding: 2px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--dsw-alias-border-l3, rgba(0, 0, 0, .12));
+  cursor: pointer;
+  transition: background var(--ds-transition-duration-fast, .1s) var(--ds-ease-in-out, ease);
+}
+
+.nui-switch::after {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--dsw-alias-switch-thumb, #fff);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary, #0f1115) 18%, transparent);
+  transition: transform var(--ds-transition-duration-fast, .12s) var(--ds-ease-in-out, ease);
+}
+
+/* 选中：轨道用 label-primary（浅色主题=近黑，深色主题=近白），圆钮用前景反色 */
+
+.nui-switch[aria-checked="true"],
+.nui-switch.on {
+  background: var(--dsw-alias-label-primary, #0f1115);
+}
+
+.nui-switch[aria-checked="true"]::after,
+.nui-switch.on::after {
+  background: var(--dsw-alias-label-primary-foreground, #fff);
+  transform: translateX(16px);
+}
+
+.nui-switch:hover:not(:disabled) {
+  background: var(--dsw-alias-border-l4, rgba(0, 0, 0, .16));
+}
+
+.nui-switch[aria-checked="true"]:hover:not(:disabled),
+.nui-switch.on:hover:not(:disabled) {
+  background: var(--dsw-alias-label-primary, #0f1115);
+  opacity: .88;
+}
+
+.nui-switch:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, #4176e6);
+  outline-offset: 2px;
+}
+
+.nui-switch:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+/* ───────────────────────────── 5. 输入框 / 下拉框 ───────────────────────────── */
+
+.nui-input,
+.nui-select {
+  box-sizing: border-box;
+  height: 30px;
+  min-width: 0;
+  padding: 0 10px;
+  border: .5px solid var(--dsw-alias-border-l3, rgba(0, 0, 0, .12));
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: var(--dsw-alias-bg-module-platform, #f5f6f7);
+  color: var(--dsw-alias-label-primary, #0f1115);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  transition: border-color var(--ds-transition-duration-fast, .1s) ease,
+    box-shadow var(--ds-transition-duration-fast, .1s) ease;
+}
+
+.nui-input::placeholder {
+  color: var(--dsw-alias-label-tertiary, #81858c);
+}
+
+.nui-input:hover:not(:disabled),
+.nui-select:hover:not(:disabled) {
+  border-color: var(--dsw-alias-border-l4, rgba(0, 0, 0, .16));
+}
+
+.nui-input:focus,
+.nui-select:focus {
+  outline: none;
+  border-color: var(--dsw-focus-ring-color, #4176e6);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-focus-ring-color, #4176e6) 18%, transparent);
+}
+
+.nui-input:disabled,
+.nui-select:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+/* 下拉框：原生箭头去掉，用包一层 .nui-select-wrap + 边框画的 chevron */
+
+.nui-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 26px;
+  cursor: pointer;
+}
+
+.nui-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.nui-select-wrap::after {
+  content: "";
+  position: absolute;
+  right: 11px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -5px;
+  border-right: 1.2px solid var(--dsw-alias-label-tertiary, #81858c);
+  border-bottom: 1.2px solid var(--dsw-alias-label-tertiary, #81858c);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+/* 尺寸修饰：宽输入 / 数字输入 */
+
+.nui-input.is-wide {
+  width: min(100%, 420px);
+}
+
+.nui-input.is-num {
+  width: 120px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.nui-input.is-mini {
+  width: 84px;
+}
+
+/* ───────────────────────────── 6. 徽标 Tag ───────────────────────────── */
+
+.nui-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-module-platform, #f5f6f7);
+  color: var(--dsw-alias-label-secondary, #61666b);
+  font-size: 11px;
+  line-height: 17px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* 四种语义色：底色 = 状态色 10~12% 混底，文字 = 状态色本身（DSH 真实实现） */
+
+.nui-tag.ok {
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary, #22c55e) 10%, transparent);
+  color: var(--dsw-alias-state-success-primary, #22c55e);
+}
+
+.nui-tag.warn {
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #f59e0b) 12%, transparent);
+  color: var(--dsw-alias-state-warn-label, #dd8629);
+}
+
+.nui-tag.err {
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #ec1313) 10%, transparent);
+  color: var(--dsw-alias-state-error-primary, #ec1313);
+}
+
+.nui-tag.info {
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #4176e6) 10%, transparent);
+  color: var(--dsw-alias-state-business-primary, #4176e6);
+}
+
+/* 中性/描边标签：无底色，只留 .5px 发丝圈 */
+
+.nui-tag.neutral {
+  background: transparent;
+  box-shadow: inset 0 0 0 .5px var(--dsw-alias-border-l4, rgba(0, 0, 0, .16));
+  color: var(--dsw-alias-label-tertiary, #81858c);
+  font-weight: 400;
+}
+
+/* ───────────────────────────── 7. 状态点 ───────────────────────────── */
+
+.nui-dot {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dsw-alias-label-caption, #adb2b8);
+}
+
+.nui-dot.ok {
+  background: var(--dsw-alias-state-success-primary, #22c55e);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-success-primary, #22c55e) 16%, transparent);
+}
+
+.nui-dot.warn {
+  background: var(--dsw-alias-state-warn-primary, #f59e0b);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-warn-primary, #f59e0b) 16%, transparent);
+}
+
+.nui-dot.err {
+  background: var(--dsw-alias-state-error-primary, #ec1313);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-error-primary, #ec1313) 18%, transparent);
+}
+
+.nui-dot.idle {
+  background: var(--dsw-alias-state-idle-primary, #d4d4d4);
+  box-shadow: none;
+}
+
+/* 运行中：呼吸圈（唯一允许的"动效"，2.4s，低对比） */
+
+.nui-dot.is-live::after {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  box-sizing: border-box;
+  animation: nui-pulse 2.4s ease-out infinite;
+}
+
+@keyframes nui-pulse {
+  0% {
+    opacity: .8;
+    transform: scale(.6);
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+/* ───────────────────────────── 8. 提示条 ───────────────────────────── */
+
+.nui-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: .5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, .1));
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: var(--dsw-alias-bg-module-platform, #f5f6f7);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary, #61666b);
+}
+
+.nui-note-main {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 同类提示条相邻时自动留 8px，不需要业务侧写行内 margin */
+
+.nui-note + .nui-note {
+  margin-top: 8px;
+}
+
+.nui-note-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-primary, #0f1115);
+}
+
+.nui-note > svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 1px;
+}
+
+/* 三色语义条：描边 = 状态色 42% + 发丝，底色 = 状态色 9% */
+
+.nui-note.ok {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary, #22c55e) 42%, var(--dsw-alias-border-l2, rgba(0, 0, 0, .1)));
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary, #22c55e) 9%, transparent);
+  color: var(--dsw-alias-label-primary, #0f1115);
+}
+
+.nui-note.warn {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #f59e0b) 42%, var(--dsw-alias-border-l2, rgba(0, 0, 0, .1)));
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #f59e0b) 10%, transparent);
+  color: var(--dsw-alias-label-primary, #0f1115);
+}
+
+.nui-note.err {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #ec1313) 46%, var(--dsw-alias-border-l2, rgba(0, 0, 0, .1)));
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #ec1313) 9%, transparent);
+  color: var(--dsw-alias-label-primary, #0f1115);
+}
+
+.nui-note.ok > svg {
+  color: var(--dsw-alias-state-success-primary, #22c55e);
+}
+
+.nui-note.warn > svg {
+  color: var(--dsw-alias-state-warn-primary, #f59e0b);
+}
+
+.nui-note.err > svg {
+  color: var(--dsw-alias-state-error-primary, #ec1313);
+}
+
+/* ───────────────────────────── 9. 空状态 ───────────────────────────── */
+
+.nui-empty {
+  padding: 20px 16px;
+  border-radius: var(--dsw-radius-sm, 8px);
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-tertiary, #81858c);
+}
+
+.nui-empty b {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-secondary, #61666b);
+}
+
+/* 虚线框版（"还没有数据"的区块） */
+
+.nui-empty.is-box {
+  border: .5px dashed var(--dsw-alias-border-l4, rgba(0, 0, 0, .16));
+  border-radius: var(--dsw-radius-md, 12px);
+}
+
+/* ───────────────────────────── 10. 进度条 ───────────────────────────── */
+
+.nui-progress {
+  position: relative;
+  height: 4px;
+  margin: 8px 0 6px;
+  border-radius: 999px;
+  background: var(--dsw-alias-bg-skeleton, rgba(0, 0, 0, .04));
+  overflow: hidden;
+}
+
+.nui-progress > i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: var(--dsw-alias-state-business-primary, #4176e6);
+  transition: width var(--ds-transition-duration, .2s) var(--ds-ease-in-out, ease);
+}
+
+/* 总量未知（indeterminate）：定宽滑片，绝不假 0% */
+
+.nui-progress.is-indet > i {
+  width: 38%;
+  animation: nui-slide 1.2s ease-in-out infinite;
+}
+
+@keyframes nui-slide {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(320%);
+  }
+}
+
+/* ───────────────────────────── 11. 文本工具 ───────────────────────────── */
+
+.nui-mono {
+  font-family: var(--ds-font-family-code, ui-monospace, Consolas, monospace);
+  font-size: 11.5px;
+  line-height: 17px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.nui-muted {
+  color: var(--dsw-alias-label-secondary, #61666b);
+}
+
+.nui-caption {
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--dsw-alias-label-caption, #adb2b8);
+}
+
+.nui-spacer {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.nui-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 行内语义文字（错误/成功/警告一句话） */
+
+.nui-err {
+  color: var(--dsw-alias-state-error-primary, #ec1313);
+}
+
+.nui-ok {
+  color: var(--dsw-alias-state-success-primary, #22c55e);
+}
+
+.nui-warn {
+  color: var(--dsw-alias-state-warn-label, #dd8629);
+}
+
+/* ───────────────────────────── 12. 响应式 ───────────────────────────── */
+
+/* 980 及以下：版心收窄，行距/间距收紧，仍两栏 */
+
+@media (max-width: 980px) {
+.nui-page {
+    padding: 18px 20px 48px;
+  }
+.nui-head {
+    gap: 12px;
+  }
+.nui-row {
+    gap: 16px;
+  }
+.nui-tabs {
+    gap: 18px;
+  }
+.nui-grid {
+    gap: 10px;
+  }
+}
+
+/* 760 以下：单列堆叠，行改成上下结构，绝不横向滚动 */
+
+@media (max-width: 760px) {
+.nui-page {
+    padding: 16px 16px 40px;
+  }
+.nui-grid {
+    grid-template-columns: 1fr;
+  }
+.nui-grid > .nui-span-2 {
+    grid-column: auto;
+  }
+.nui-head {
+    flex-wrap: wrap;
+  }
+.nui-head-actions {
+    padding-top: 0;
+    margin-left: auto;
+  }
+.nui-row {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+  }
+.nui-row-ctl {
+    margin-left: auto;
+  }
+.nui-input.is-wide {
+    width: 100%;
+  }
+.nui-input.is-num {
+    width: 104px;
+  }
+.nui-footer {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+}
+
+/* 560 以下：极窄面板，动作条占满一行 */
+
+@media (max-width: 560px) {
+.nui-row-ctl {
+    width: 100%;
+    justify-content: flex-start;
+  }
+.nui-head-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+.nui-inline {
+    width: 100%;
+  }
+}
+
+/* 降级动效（无 !important：靠书写顺序覆盖同权重规则） */
+
+@media (prefers-reduced-motion: reduce) {
+.nui-page,
+  .nui-page *,
+  .nui-page *::before,
+  .nui-page *::after {
+    animation-duration: .001ms;
+    transition-duration: .001ms;
+  }
+}

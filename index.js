@@ -121,7 +121,15 @@ export function apply(ctx, config = {}) {
   let probe = null;
   let envTool = null;
   try {
-    probe = createEnvProbe({ loadKoffi, log, dshRoot: dataRoot || '' });
+    // config 传进去是为了让面板能把 PowerShell 钉成绝对路径（localEnv.powerShell）。
+    // 默认不用它 —— findPowerShell() 自己会按「注册表 PATH → 已知安装位置 →
+    // 进程 PATH → 字面量」四路找，钉路径只是最后一道人工兜底。
+    probe = createEnvProbe({
+      loadKoffi,
+      log,
+      dshRoot: dataRoot || '',
+      config: () => (cfg && cfg.localEnv) || {},
+    });
   } catch (e) {
     log('探测模块创建失败（其余功能不受影响）：' + ((e && e.message) || e));
     probe = null;
@@ -160,7 +168,25 @@ export function apply(ctx, config = {}) {
         gpu: data.gpu ? String(data.gpu).split(',')[0] : '',
         reach: data.net ? Object.entries(data.net).filter(([, r]) => r && r.ok).length : 0,
       } : null,
-      error: null,
+      /**
+       * 失败原因必须**透到面板**。
+       *
+       * 原来这里恒为 null：探测失败时面板只看到 stale=true，标签显示
+       * 「待探测」，正文是那段「本机信息暂不可用」。用户完全不知道
+       * 是「找不到 pwsh」还是「脚本报错」—— 而真相往往一行字就能说清。
+       */
+      error: probe.lastError ? probe.lastError.reason : null,
+      /** 失败细节：面板可以展开看试过哪些路径 */
+      errorDetail: probe.lastError
+        ? {
+          reason: probe.lastError.reason,
+          detail: probe.lastError.detail || '',
+          tried: Array.isArray(probe.lastError.tried) ? probe.lastError.tried.slice(0, 12) : [],
+          at: probe.lastError.at ? new Date(probe.lastError.at).toISOString() : null,
+        }
+        : null,
+      /** 实际用哪个 PowerShell 跑的探测（诊断「为什么这台机器失败」时有用） */
+      powerShell: (data && data.powerShell) || null,
       /** 面板「立即重探」用 */
       refresh: async () => {
         const t0 = Date.now();
@@ -170,7 +196,10 @@ export function apply(ctx, config = {}) {
             sampledAt: probe.cachedAt ? new Date(probe.cachedAt).toISOString() : null,
             durationMs: Date.now() - t0,
             text: probe.render(fresh, 'brief', { workspace: '', stack: '' }),
-            error: null,
+            // 关键：重探失败时把原因带回去，面板据此弹错误提示
+            // （panel-api 用 `ok: !r.error` 判断，前端 flash 会直接显示这句）
+            error: probe.lastError ? probe.lastError.reason : null,
+            errorDetail: probe.lastError || null,
           };
         } catch (e) {
           return {

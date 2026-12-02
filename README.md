@@ -2,6 +2,9 @@
 
 > DSH Windows 工具箱：预提交本机信息 + 系统级划词转译 + Edge 扩展引导安装。
 > 通过 DSH 自带的 koffi（FFI）直调 Win32 —— 无需独立 exe，无需 Python。
+>
+> 面板是 DSH 原生的**工具箱目录**：一个工具一张卡，点进去是详情页。
+> 以后新增 Windows 工具只往注册表里加一条，不用再改布局。
 
 ## 预提交本机信息（local_env）
 
@@ -302,12 +305,18 @@ ShellExecute：edge://extensions/ 打开成功
 
 ### 面板操作
 
-1. 点「+ 添加云端服务」→ 出现「云端 1」并自动切过去
+在「划词转译 → 翻译后端」里：
+
+1. 点「添加云端服务」→ 多一条「云端 N」并自动切过去
 2. 填 API 地址（如 `https://api.deepseek.com/v1`）
 3. 填模型名（如 `deepseek-chat`）
-4. 填 API Key
+4. 填 API Key（留空表示不修改已存的 Key）
 5. 点「测试连接」验证
 6. 点「保存并应用」
+
+保存前有必填校验：地址或模型为空的云端服务会被拦下并提示，
+而不是静默丢弃 —— 0.8.0 之前空壳会被 `normalize()` 过滤掉，
+用户以为加进去了，实际什么都没保存。不再用的服务可以「删除此服务」。
 
 ### API Key 的处理
 
@@ -361,10 +370,85 @@ D:\DSHQK\                  ← 插件数据根（与 DSH 安装目录同级）
 }
 ```
 
+## 界面（0.8.0 工具箱重构）
+
+### 结构
+
+```
+御风 · 工具箱（目录）
+  ├─ 划词转译         ● 运行中
+  ├─ 预提交本机信息    ● 已就绪
+  ├─ 浏览器扩展        ● 已准备 v4.2.0
+  └─ 运行信息          —
+```
+
+目录页只回答三件事：有哪些工具、现在什么状态、点哪个进去。
+
+工具页照抄 DSH 设置页的形态 —— 左边标题 + 一句说明，右边控件，行间发丝线：
+
+```
+← 划词转译                                 ● 运行中
+   划词选中 → 按快捷键 → 就地换成译文……
+─────────────────────────────────────────────
+触发
+快捷键     形如 Ctrl+Shift+F              [Ctrl+Shift+F]
+目标语言   译文要变成哪种语言              [英语        ▾]
+热键轮询   关掉后按快捷键不会有反应          [ ●——]
+─────────────────────────────────────────────
+翻译后端                          本机 NPU · 免 Key
+使用哪个后端 …                            [燧心 ▾] [测试连接]
+```
+
+### 加一个工具要改什么
+
+```js
+const TOOLS = [
+  // 目录页的一张卡 + 状态徽标
+  { id, name, icon, desc, tagOf: (state) => ({ tone, text }) },
+]
+
+// PanelBody 的路由
+if (view === 'xxx') page = h(XxxPage, ...)
+```
+
+目录页、状态徽标、返回链、页脚都是自动的。页面组件本身只用
+`.nui-sect` / `.nui-rows` / `Row` / `Switch` / `Select` 这几个构件拼。
+
+### 样式从哪来
+
+| 层 | 文件 | 内容 |
+|---|---|---|
+| token | 宿主注入 | 颜色/字号/圆角/间距全部 `--dsw-*`，深浅色由 token 自己切 |
+| 组件 | `design/dsh-native-toolkit.css` | 页头、行、按钮、开关、输入框、标签、提示条、统计卡（`.nui-*`） |
+| 专属 | `design/yufeng-panel.css` | 工具目录卡、步骤列表、代码块、页脚（`.yf-*`） |
+
+组件层来自同门插件燧心内联的 DSH 原生复刻副本，裁掉了它自己的 `.dnp-*` 业务样式 ——
+两个插件因此是同一套视觉语言。
+
+两条硬纪律（写 CSS 前先看）：
+
+1. 颜色只写 `var(--dsw-…, 兜底)`，兜底只在宿主 token 缺失时生效；
+2. 不写 `!important`、不写 `body[data-ds-dark-theme]` 选择器、不定义面板私有颜色变量
+   —— 否则就有了第二套事实源，主题一换就走样。
+
+### 样式怎么进到面板
+
+`design/*.css` 是唯一事实源，`build-css.mjs` 把它内联进 `client.js`：
+
+```bash
+node build-css.mjs           # 写入 + 语法检查
+node build-css.mjs --check   # 只校验是否同步（发布前跑）
+```
+
+为什么内联而不是 `<link>`：面板是浏览器侧单文件模块，运行期再发 CSS 请求会有首帧无样式，
+插件卸载/路由未就绪时样式还会整个丢。调试页 `panel.html` 没这个顾虑，
+直接走 `/panel/ui.css`（同一批文件原样拼接，调样式只改一处）。
+
 ## 面板 API
 
 ```
 GET  /plugins/dsh-toolbox/panel                  调试页（浏览器直开）
+GET  /plugins/dsh-toolbox/panel/ui.css           面板样式表（design/*.css 原样拼接）
 GET  /plugins/dsh-toolbox/panel/state            状态 + 配置 + 语言表 + 扩展状态
 POST /plugins/dsh-toolbox/panel/config           改配置
 POST /plugins/dsh-toolbox/panel/run              手动跑一次
@@ -378,9 +462,12 @@ POST /plugins/dsh-toolbox/panel/extension/open     打开 edge://extensions/
 
 ```
 index.js              宿主入口
-client.js             侧边栏 React 面板（order=45）
+client.js             侧边栏 React 面板（order=45，CSS 内联）
+design/dsh-native-toolkit.css  DSH 原生组件层（token 化，无业务样式）
+design/yufeng-panel.css        工具箱专属样式（目录卡/步骤/代码块/页脚）
+build-css.mjs         把 design/*.css 内联进 client.js
 cordis.patch.yml      装配
-panel.html            独立调试页
+panel.html            独立调试页（样式走 /panel/ui.css）
 edge-ext/             内置的 Edge 翻译扩展（4.2.0）
 lib/koffi-loader.mjs  FFI 加载
 lib/win32.mjs         Win32 绑定（所有 P/Invoke）
@@ -397,20 +484,23 @@ lib/edge-ext.mjs      Edge 扩展安装引导
 
 `icon.svg`（512×512，深色圆角底 #0B0C0F，与燧心视觉体系一致）。
 
-**图形含义**：
+**图形含义**：2×2 四格，抽屉格 —— 一个目录里装着多个工具。
 
 ```
-┌─────────┬──────────────┐
-│   ▄▄▄   │  ▬▬▬▬▬▬▬     │
-│   ▄▄▄   │  ▬▬▬▬        │  左：中文的「方块字」
-│         │  ▬▬▬▬▬       │  右：外语的「横排字」
-└─────────┴──────────────┘
-        ↑ 中间的空白 = 转换
+┌───────┬───────┐
+│  ██   │  ▒▒   │   ██ = 全亮   ▒▒ = 62%
+│  ██   │  ▒▒   │
+├───────┼───────┤   抽屉格 = 一个目录里装着多个工具
+│  ▒▒   │  ██   │
+└───────┴───────┘
 ```
 
-**为什么不画箭头**：测过 4 版（上下条+双向箭头、风形折线、单向箭头），
-512×512 缩到侧边栏的 18px 是 **28:1**，任何细笔画都会被压成 1px 以下糊成一团。
-「左方块 + 右三横」两块主结构在 18px 下仍然可分，这是唯一耐得住缩放的方案。
+**为什么从「左方块 + 右三横」换掉**：0.8.0 起插件从「一个翻译工具」长成工具箱，
+目录页、侧边栏、市场列表三处必须是同一个符号。旧图形说的是「翻译」，
+留在工具箱上已经名不副实。
+
+**为什么对角亮、对角压暗**：18px 下四个等亮方块会糊成一个白块，
+拉开明度才有「四个格子」的读感。这是 512×512 压到 18px（28:1）时唯一还站得住的处理。
 
 配色走**青蓝**（#7DE2D1 → #38BDF8 → #1D4ED8），与燧心的红橙（#FF7A6E → #E5484D）区分。
 
@@ -424,6 +514,9 @@ lib/edge-ext.mjs      Edge 扩展安装引导
 ctx.slots.register({ name: 'main', key: PANEL_ID }, PanelBody)
 ctx.slots.register({ name: 'sidebar.panellist', id: PANEL_ID, order: 45, label: () => '御风' }, Glyph)
 ```
+
+`Glyph` 是 `icon.svg` 的 18px 内联版（同样 2×2 四格，用 `currentColor`），
+不额外发请求；`label` 只放静态文本，宿主会拿它当 aria-label。
 
 ## 发布（Git 方式）
 
